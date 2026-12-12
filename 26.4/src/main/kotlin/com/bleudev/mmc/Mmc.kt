@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import org.slf4j.Logger
@@ -21,10 +22,8 @@ fun getIdentifier(path: String): Identifier = Identifier.fromNamespaceAndPath(MO
 val LOGGER: Logger = LoggerFactory.getLogger("ModMenuCommand")
 
 class Mmc : ClientModInitializer {
-    private var configModId: String? = null
-
-    private fun getAllMods(): List<String> = FabricLoader.getInstance().allMods.map { it.metadata.id }
-    private fun getAllModsWithConfig(): List<String> = getAllMods().filter { ModMenu.hasConfigScreen(it) }
+    private val allMods: List<String> by lazy { FabricLoader.getInstance().allMods.map { it.metadata.id } }
+    private val allModsWithConfig: List<String> by lazy { allMods.filter { ModMenu.hasConfigScreen(it) } }
 
     override fun onInitializeClient() {
         AbstractMmcKey.initializeKeys()
@@ -33,24 +32,25 @@ class Mmc : ClientModInitializer {
             dispatcher.register(ClientCommands
                 .literal("mods")
                 .executes {
-                    shouldModsBeOpened = true
+                    openModsScreen()
                     1
                 }
             )
             dispatcher.register(ClientCommands
                 .literal("config")
                 .executes { ctx ->
-                    if (lastModId == null) {
+                    val var1 = lastModId
+                    if (var1 == null) {
                         ctx.source.sendError(Component.translatable("commands.mmc.config.error.last.null"))
                         return@executes -1
                     }
-                    configModId = lastModId
+                    openModConfig(ctx.source.client, var1)
                     1
                 }
                 .then(ClientCommands
                     .argument("modid", StringArgumentType.word())
                     .suggests { _, builder ->
-                        getAllModsWithConfig().forEach {
+                        allModsWithConfig.forEach {
                             if (it.startsWith(builder.remainingLowerCase))
                                 builder.suggest(it)
                         }
@@ -58,10 +58,10 @@ class Mmc : ClientModInitializer {
                     }
                     .executes { ctx ->
                         val modid = StringArgumentType.getString(ctx, "modid")
-                        if (modid in getAllModsWithConfig())
-                            configModId = modid
+                        if (modid in allModsWithConfig)
+                            openModConfig(ctx.source.client, modid)
                         else {
-                            val txt = if (modid in getAllMods())
+                            val txt = if (modid in allMods)
                                 Component.translatable("commands.mmc.config.error.unknown.config")
                             else Component.translatable("commands.mmc.config.error.unknown.mod")
                             ctx.source.sendFeedback(txt.withStyle(ChatFormatting.RED))
@@ -72,19 +72,26 @@ class Mmc : ClientModInitializer {
             )
         }
 
-        // Kludge :(
-        // Why?!..
         ClientTickEvents.END_CLIENT_TICK.register { mc ->
-            if (shouldModsBeOpened) {
-                shouldModsBeOpened = false
-                mc.gui.setScreen(ModsScreen(mc.gui.screen()))
-            }
-            configModId?.let { id ->
-                mc.gui.setScreen(ModMenu.getConfigScreen(id, mc.gui.screen() ?: DummyScreen()))
-                configModId = null
-            }
-
             AbstractMmcKey.KEYS.forEach { it.tick(mc) }
+        }
+    }
+
+    companion object {
+        fun openModsScreen(minecraft: Minecraft) {
+            minecraft.execute {
+                minecraft.gui.setScreen(ModsScreen(minecraft.gui.screen()))
+            }
+        }
+
+        fun openModsScreen() {
+            openModsScreen(Minecraft.getInstance())
+        }
+
+        fun openModConfig(minecraft: Minecraft, id: String) {
+            minecraft.execute {
+                minecraft.gui.setScreen(ModMenu.getConfigScreen(id, minecraft.gui.screen() ?: DummyScreen()))
+            }
         }
     }
 }

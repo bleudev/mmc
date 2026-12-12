@@ -1,6 +1,6 @@
 package com.bleudev.mmc.custom.key
 
-import com.bleudev.mmc.shouldModsBeOpened
+import com.bleudev.mmc.Mmc
 import com.mojang.blaze3d.platform.InputConstants
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.minecraft.client.KeyMapping
@@ -11,6 +11,6 @@ class OpenModListKey : AbstractMmcKey() {
         .registerKeyMapping(KeyMapping("key.mmc.open_mod_list", InputConstants.UNKNOWN.value, CATEGORY_GENERAL))
 
     override fun onPressed(mc: Minecraft) {
-        shouldModsBeOpened = true
+        Mmc.openModsScreen(mc)
     }
 }

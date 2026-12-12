@@ -49,7 +49,4 @@ private fun String.snapshot(num: Int): McInformation = McInformation.snapshot(th
 private fun String.pre(num: Int): McInformation = McInformation.pre(this, num)
 private fun String.rc(num: Int): McInformation = McInformation.rc(this, num)
 
-prConfigure("26.1", "26.2", d().fabric("0.155.2+26.1.2").modmenu("18.0.0"))
-prConfigure("26.2", "26.3", d().fabric("0.155.2+26.2").modmenu("20.0.1"))
-prConfigure("26.3", "26.4", d().fabric("0.161.0+26.3").modmenu("21.0.0-beta.1"))
 prConfigure("26.4", "27.1", d().fabric("0.169.2+26.4").modmenu("22.0.0-rc.1"))

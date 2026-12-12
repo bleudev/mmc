@@ -6,8 +6,6 @@ import net.fabricmc.loader.api.FabricLoader
 import java.nio.file.Files
 import java.nio.file.Path
 
-var shouldModsBeOpened: Boolean = false
-
 // Data storing
 var lastModId: String?
     get() = dataLoad().last
@@ -31,9 +29,11 @@ private fun dataLoad(): DataStorage {
     return DataStorage()
 }
 
+private val json = Json { prettyPrint = true }
+
 private fun dataSave(data: DataStorage) {
     try {
-        Files.writeString(dataPath, Json{prettyPrint = true}.encodeToString(data))
+        Files.writeString(dataPath, json.encodeToString(data))
     }
     catch (e: Throwable) {
         LOGGER.error("Error while saving data storage:\n${e.stackTrace.joinToString("\n")}\n\nPlease report about it.")
