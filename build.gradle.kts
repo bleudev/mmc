@@ -3,7 +3,7 @@
 plugins {
     kotlin("jvm") version "2.4.20"
     kotlin("plugin.serialization") version "2.4.20"
-    id("net.fabricmc.fabric-loom") version "1.18.2" apply false
+    id("net.fabricmc.fabric-loom") version "1.19.7" apply false
     id("com.modrinth.minotaur") version "2.10.0" apply false
     id("maven-publish")
 }
@@ -52,3 +52,4 @@ private fun String.rc(num: Int): McInformation = McInformation.rc(this, num)
 prConfigure("26.1", "26.2", d().fabric("0.155.2+26.1.2").modmenu("18.0.0"))
 prConfigure("26.2", "26.3", d().fabric("0.155.2+26.2").modmenu("20.0.1"))
 prConfigure("26.3", "26.4", d().fabric("0.161.0+26.3").modmenu("21.0.0-beta.1"))
+prConfigure("26.4", "27.1", d().fabric("0.169.2+26.4").modmenu("22.0.0-rc.1"))

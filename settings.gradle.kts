@@ -9,3 +9,4 @@ pluginManagement {
 include(":26.1")
 include(":26.2")
 include(":26.3")
+include(":26.4")
