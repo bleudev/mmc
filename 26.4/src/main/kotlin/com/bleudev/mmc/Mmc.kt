@@ -10,7 +10,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.ChatFormatting
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import org.slf4j.Logger
@@ -81,7 +80,7 @@ class Mmc : ClientModInitializer {
                 mc.gui.setScreen(ModsScreen(mc.gui.screen()))
             }
             configModId?.let { id ->
-                mc.gui.setScreen(ModMenu.getConfigScreen(id, mc.gui.screen() as Screen))
+                mc.gui.setScreen(ModMenu.getConfigScreen(id, mc.gui.screen() ?: DummyScreen()))
                 configModId = null
             }
 
