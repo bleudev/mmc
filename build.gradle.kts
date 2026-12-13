@@ -2,8 +2,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    kotlin("jvm") version "2.4.20"
-    kotlin("plugin.serialization") version "2.4.20"
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
     id("net.fabricmc.fabric-loom") version "1.19.7"
     id("com.modrinth.minotaur") version "2.10.0"
     id("maven-publish")
@@ -44,7 +44,7 @@ repositories {
 }
 
 dependencies {
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
     minecraft("com.mojang:minecraft:${project.property("mc_version")}")
     implementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")

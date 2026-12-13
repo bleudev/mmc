@@ -13,5 +13,5 @@
 ## Changes
 
 - 26.4 (bleudev)
-- Update dependecies (bleudev)
+- Update dependencies (bleudev)
 - Simplify and optimize code (bleudev)
