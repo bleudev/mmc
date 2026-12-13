@@ -1,54 +1,132 @@
-@file:Suppress("unused")
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
-    kotlin("jvm") version "2.4.20"
-    kotlin("plugin.serialization") version "2.4.20"
-    id("net.fabricmc.fabric-loom") version "1.18.2" apply false
-    id("com.modrinth.minotaur") version "2.10.0" apply false
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
+    id("net.fabricmc.fabric-loom") version "1.19.7"
+    id("com.modrinth.minotaur") version "2.10.0"
     id("maven-publish")
 }
 
+version = project.property("mod_version") as String
+val maxExcVersion = project.property("max_exc_version") as String
+group = project.property("maven_group") as String
+
+base {
+    archivesName.set(project.property("archives_base_name") as String)
+}
+
+val targetJavaVersion = 25
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+    // Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+    // if it is present.
+    // If you remove this line, sources will not be generated.
+    withSourcesJar()
+    withJavadocJar()
+}
+
+
+
 repositories {
-    mavenCentral()
-}
-
-private val changelog = project.file("CHANGELOG.md").readText()
-
-private data class McInformation(val base: String, val dependency: String, val fabricModJson: String) {
-    companion object {
-        fun snapshot(v: String, num: Int): McInformation = McInformation(v, "$v-snapshot-$num", "$v-alpha.$num")
-        fun pre(v: String, num: Int): McInformation = McInformation(v, "$v-pre-$num", "$v-pre.$num")
-        fun rc(v: String, num: Int): McInformation = McInformation(v, "$v-rc-$num", "$v-rc.$num")
-        fun release(v: String): McInformation = McInformation(v, v, v)
-    }
-}
-private data class Deps(val dModMenu: String? = null, val dFabric: String? = null) {
-    fun modmenu(new: String): Deps = Deps(new, dFabric)
-    fun fabric(new: String): Deps = Deps(dModMenu, new)
-}
-private fun d() = Deps()
-
-private fun prConfigure(projectAndMinecraftVersions: McInformation, maxExclusiveVersion: String, deps: Deps) {
-    val versionSuffix = if (project.findProperty("beta_mode") == "true") "_beta" else ""
-    project(":${projectAndMinecraftVersions.base}") {
-        extensions.extraProperties.apply {
-            set("mc_version", projectAndMinecraftVersions.dependency)
-            set("min_mc_version", projectAndMinecraftVersions.fabricModJson)
-            set("max_exc_version", maxExclusiveVersion)
-            set("mod_version", "${project.findProperty("general_version")}$versionSuffix+${projectAndMinecraftVersions.base}")
-            set("changelog", changelog)
-
-            if (deps.dFabric != null) set("fabric_version", deps.dFabric)
-            if (deps.dModMenu != null) set("modmenu_version", deps.dModMenu)
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = uri("https://api.modrinth.com/maven")
+            }
+        }
+        filter {
+            includeGroup("maven.modrinth")
         }
     }
 }
-private fun prConfigure(v: String, maxExv: String, deps: Deps) = prConfigure(McInformation.release(v), maxExv, deps)
 
-private fun String.snapshot(num: Int): McInformation = McInformation.snapshot(this, num)
-private fun String.pre(num: Int): McInformation = McInformation.pre(this, num)
-private fun String.rc(num: Int): McInformation = McInformation.rc(this, num)
+dependencies {
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
-prConfigure("26.1", "26.2", d().fabric("0.155.2+26.1.2").modmenu("18.0.0"))
-prConfigure("26.2", "26.3", d().fabric("0.155.2+26.2").modmenu("20.0.1"))
-prConfigure("26.3", "26.4", d().fabric("0.161.0+26.3").modmenu("21.0.0-beta.1"))
+    minecraft("com.mojang:minecraft:${project.property("mc_version")}")
+    implementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
+    implementation("net.fabricmc:fabric-language-kotlin:${project.property("kotlin_loader_version")}")
+
+    implementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_version")}")
+    implementation("maven.modrinth:modmenu:${project.property("modmenu_version")}")
+}
+
+tasks.processResources {
+    inputs.property("version", project.version)
+    inputs.property("min_mc_version", project.property("min_mc_version"))
+    inputs.property("max_exc_version", maxExcVersion)
+    inputs.property("loader_version", project.property("loader_version"))
+    inputs.property("fabric_version", project.property("fabric_version"))
+    inputs.property("modmenu_version", project.property("modmenu_version"))
+    filteringCharset = "UTF-8"
+
+    filesMatching("fabric.mod.json") {
+        expand("version" to project.version,
+            "min_mc_version" to project.property("min_mc_version")!!,
+            "max_exc_version" to maxExcVersion,
+            "loader_version" to project.property("loader_version")!!,
+            "fabric_version" to project.property("fabric_version")!!,
+            "modmenu_version" to project.property("modmenu_version")!!,
+            "kotlin_loader_version" to project.property("kotlin_loader_version")!!)
+    }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    // ensure that the encoding is set to UTF-8, no matter what the system default is
+    // this fixes some edge cases with special characters not displaying correctly
+    // see http://yodaconditions.net/blog/fix-for-java-file-encoding-problems-with-gradle.html
+    // If Javadoc is generated, this must be specified in that task too.
+    options.encoding = "UTF-8"
+    options.release.set(targetJavaVersion)
+}
+
+tasks.withType<KotlinCompile>().configureEach {
+    compilerOptions.jvmTarget.set(JvmTarget.fromTarget(targetJavaVersion.toString()))
+}
+
+tasks.jar {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+modrinth {
+    token.set(System.getenv("MODRINTH_TOKEN"))
+    projectId.set("modmenuc")
+    versionNumber.set(project.version as String)
+    versionType.set("release")
+    uploadFile.set(tasks.jar)
+    additionalFiles {
+        sourcesJar(tasks.kotlinSourcesJar)
+        javadocJar(tasks.named("javadocJar"))
+    }
+    changelog.set(file("CHANGELOG.md").readText())
+    gameVersions.addAll("26.3")
+    loaders.add("fabric")
+    environment.set("client_only")
+    dependencies {
+        required.version("fabric-api", project.property("fabric_version") as String)
+        required.version("modmenu", project.property("modmenu_version") as String)
+        required.version("fabric-language-kotlin", project.property("kotlin_loader_version") as String)
+    }
+}
+
+publishing {
+    publications {
+        create<MavenPublication>("mavenJava") {
+            artifactId = project.property("archives_base_name") as String
+            from(components["java"])
+        }
+    }
+
+    // See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+    repositories {
+        // Add repositories to publish to here.
+        // Notice: This block does NOT have the same function as the block in the top level.
+        // The repositories here will be used for publishing your artifact, not for
+        // retrieving dependencies.
+    }
+}
