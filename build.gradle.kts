@@ -104,7 +104,7 @@ modrinth {
         javadocJar(tasks.named("javadocJar"))
     }
     changelog.set(file("CHANGELOG.md").readText())
-    gameVersions.addAll("26.3")
+    gameVersions.addAll("26.4")
     loaders.add("fabric")
     environment.set("client_only")
     dependencies {
